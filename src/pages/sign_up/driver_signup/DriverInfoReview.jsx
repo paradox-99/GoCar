@@ -11,7 +11,7 @@ import useAuth from '../../../hooks/useAuth';
 
 const DriverInfoReview = () => {
 
-     const { email, name, phone, nid, gender, address, area, birthdate, licenseNumber, licenseIssueDate, issuingAuthority, experience, hiringPrice, profilePicture } = useSelector((state) => state.signup);
+     const { email, name, phone, nid, gender, address, area, birthdate, licenseNumber, licenseIssueDate, issuingAuthority, experience, hiringPrice, profilePicture } = useSelector((state) => state.driver);
      const navigate = useNavigate();
      const currentTime = moment();
      const axiosPublic = useAxiosPublic();

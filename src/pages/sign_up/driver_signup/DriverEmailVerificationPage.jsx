@@ -1,11 +1,12 @@
 import { Button } from "@mui/material";
+import PropTypes from 'prop-types';
 import { getAuth, sendEmailVerification } from "firebase/auth";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 
-const DriverEmailVerificationPage = () => {
+const DriverEmailVerificationPage = ({ nextPath = "/sign-up/driver/personal-info" }) => {
 
      const [countdown, setCountdown] = useState(30);
      const [isLoading, setIsLoading] = useState(false);
@@ -65,7 +66,7 @@ const DriverEmailVerificationPage = () => {
                if (auth.currentUser.emailVerified) {
                     toast.success("Email verified! Redirecting...");
                     // redirect to dashboard or next page
-                    navigate("/sign-up/driver/personal-info");
+                    navigate(nextPath);
                } else {
                     toast.error("Email not verified yet. Please check your inbox.");
                }
@@ -132,6 +133,10 @@ const DriverEmailVerificationPage = () => {
                </div>
           </div>
      );
+};
+
+DriverEmailVerificationPage.propTypes = {
+     nextPath: PropTypes.string,
 };
 
 export default DriverEmailVerificationPage;

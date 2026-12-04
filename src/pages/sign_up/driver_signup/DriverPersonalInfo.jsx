@@ -1,4 +1,5 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField } from "@mui/material";
+import PropTypes from 'prop-types';
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 import { DemoContainer } from '@mui/x-date-pickers/internals/demo';
 import { AdapterMoment } from '@mui/x-date-pickers/AdapterMoment'
@@ -38,7 +39,7 @@ const schema = z.object({
         .refine(nid => nid.toString().length >= 10, 'NID must be at least 10 digits'),
 });
 
-const DriverPersonalInfo = () => {
+const DriverPersonalInfo = ({ nextPath = "/sign-up/driver/driving-info" }) => {
 
     const [message, setMessage] = useState('');
     const currentTime = moment();
@@ -112,14 +113,14 @@ const DriverPersonalInfo = () => {
         try {
             if (otp === OTP) {
                 toast.success("Phone number verified successfully.");
-                navigate('/sign-up/driver/driving-info');
+                navigate(nextPath);
                 handleClose();
                 setLoading(true);
             }
             else {
                 toast.error("Invalid OTP. Please try again.");
             }
-        } catch (error) {
+        } catch {
             // console.log(error);
 
         }
@@ -245,6 +246,10 @@ const DriverPersonalInfo = () => {
             </Dialog>
         </div>
     );
+};
+
+DriverPersonalInfo.propTypes = {
+     nextPath: PropTypes.string,
 };
 
 export default DriverPersonalInfo;

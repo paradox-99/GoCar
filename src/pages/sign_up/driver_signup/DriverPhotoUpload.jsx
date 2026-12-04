@@ -1,4 +1,5 @@
 import { Button,  styled } from "@mui/material";
+import PropTypes from 'prop-types';
 import { useState } from "react";
 import { CloudUpload } from "@mui/icons-material";
 import profile from "../../../assets/default_profile_pic.png"
@@ -9,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import Loader from "../../../components/Loader";
 
-const DriverPhotoUpload = () => {
+const DriverPhotoUpload = ({ nextPath = "/sign-up/driver/information-review" }) => {
 
      const [imagePreview, setImagePreview] = useState(null);
      const [image, setImage] = useState(null);
@@ -61,7 +62,7 @@ const DriverPhotoUpload = () => {
           if(url !== null){
                toast.success("Image uploaded successfully");
                dispatch(setProfilePicture(url));
-               navigate("/sign-up/driver/information-review");
+               navigate(nextPath);
           }
      }
 
@@ -112,6 +113,10 @@ const DriverPhotoUpload = () => {
                </div>
           </div>
      );
+};
+
+DriverPhotoUpload.propTypes = {
+     nextPath: PropTypes.string,
 };
 
 export default DriverPhotoUpload;

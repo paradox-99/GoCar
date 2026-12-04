@@ -12,6 +12,8 @@ import Agencies from "../pages/agency/Agencies";
 import CarTypePage from "../components/CarTypePage";
 import DriverSignUp from "../pages/sign_up/driver_signup/DriverSignUp";
 import AgencySignUp from "../pages/sign_up/agency_sign_up/AgencySignUp";
+import AgencyBusinessInfo from "../pages/sign_up/agency_sign_up/AgencyBusinessInfo";
+import AgencyInfoReview from "../pages/sign_up/agency_sign_up/AgencyInfoReview";
 import ViewAgencyDetails from "../pages/agency/ViewAgencyDetails";
 import BrowseCars from "../pages/search/BrowseCars";
 import HowItWorksPage from "../pages/how-it-works/HowItWorksPage";
@@ -87,23 +89,24 @@ const router = createBrowserRouter([
             },
             {
                 path: "/sign-up/agency/email-verification",
-                element: <DriverEmailVerificationPage />
+                element: <DriverEmailVerificationPage nextPath="/sign-up/agency/personal-info" />
             },
             {
+                // Owner details (same form as drivers)
                 path: "/sign-up/agency/personal-info",
-                element: <DriverPersonalInfo />
+                element: <DriverPersonalInfo nextPath="/sign-up/agency/business-info" />
             },
             {
-                path: "/sign-up/agency/driving-info",
-                element: <DrivingInfo />
+                path: "/sign-up/agency/business-info",
+                element: <AgencyBusinessInfo />
             },
             {
                 path: "/sign-up/agency/photo-upload",
-                element: <DriverPhotoUpload />
+                element: <DriverPhotoUpload nextPath="/sign-up/agency/information-review" />
             },
             {
                 path: "/sign-up/agency/information-review",
-                element: <DriverInfoReview />
+                element: <AgencyInfoReview />
             },
 
             // driver sign-up routes

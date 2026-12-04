@@ -35,7 +35,7 @@ Agencies are the supply side of GoCar. An agency owner registers the business, l
 | `/sign-up/agency` | Start agency registration |
 | `/sign-up/agency/email-verification` | Verify email |
 | `/sign-up/agency/personal-info` | Owner personal info |
-| `/sign-up/agency/driving-info` | Agency business info (TIN, trade license) |
+| `/sign-up/agency/business-info` | Agency business info (name, phone, trade license, TIN, address) |
 | `/sign-up/agency/photo-upload` | Owner & agency photos |
 | `/sign-up/agency/information-review` | Review & submit |
 
@@ -68,8 +68,8 @@ Multi-step agency registration:
 2. Email verification
 3. Owner personal information (name, NID, date of birth)
 4. Agency business details (agency name, TIN, trade license, business address)
-5. Upload owner and agency photos
-6. Review and submit for admin approval
+5. Upload the owner's photo
+6. Review and submit for admin approval (`POST /api/agencyRoutes/createAgency` with the owner's Firebase ID token; the email must be verified)
 
 Agency accounts enter a **pending** state until an admin verifies the business documents.
 
