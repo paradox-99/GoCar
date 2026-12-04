@@ -13,7 +13,6 @@ import { nextStep, setEmail } from "../../redux/signupSlice";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import useAxiosPublic from "../../hooks/useAxiosPublic";
 
 const schema = z.object({
     email: z.string()
@@ -27,18 +26,37 @@ const schema = z.object({
 
 const Signin = () => {
 
-    const { handleEmailLogin, handleGoogleLogin, setUser } = useAuth();
+    const { handleEmailLogin, handleGoogleLogin, setUser, createServerSession, logOut } = useAuth();
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
     const dispatch = useDispatch();
-    const axiosPublic = useAxiosPublic();
     const redirectPath = location.state?.from || location.state || '/';
 
     const { register, handleSubmit, formState: { errors } } = useForm({
         resolver: zodResolver(schema)
     })
+
+    const isEmailNotVerified = (error) => error?.response?.data?.code === 'EMAIL_NOT_VERIFIED';
+
+    // The server refuses sessions for unverified emails: resend the link and sign out
+    const handleUnverifiedEmail = async (firebaseUser) => {
+        let resent = false;
+        try {
+            await sendEmailVerification(firebaseUser);
+            resent = true;
+        } catch {
+            // e.g. auth/too-many-requests: a link was sent recently
+        }
+        await logOut().catch(() => {});
+        toast.error(
+            resent
+                ? 'Please verify your email before signing in. We sent a new verification link to your inbox.'
+                : 'Please verify your email before signing in. Check your inbox (and spam folder) for the verification link.',
+            { duration: 6000 }
+        );
+    };
 
     const handleLogin = async (data) => {
         await new Promise(resolve => setTimeout(() => resolve(), 1000));
@@ -46,20 +64,25 @@ const Signin = () => {
 
         const email = data.email;
         const password = data.password;
+        let firebaseUser = null;
 
         try {
             const result = await handleEmailLogin(email, password);
-            
+            firebaseUser = result.user;
+
             if (result.user.email) {
-                const userInfo = { email: result.user.email };
-                await axiosPublic.post('/authorization/jwt', userInfo, { withCredentials: true });
+                await createServerSession(result.user);
             }
             setUser(result.user);
             toast.success("Log in successful.")
             navigate(redirectPath, { replace: true });
         }
         catch (error) {
-            toast.error('Login failed.')
+            if (firebaseUser && isEmailNotVerified(error)) {
+                await handleUnverifiedEmail(firebaseUser);
+            } else {
+                toast.error('Login failed.');
+            }
             setLoading(false);
         }
     }
@@ -70,8 +93,15 @@ const Signin = () => {
             setUser(result.user);
 
             if (result.user.metadata.lastLoginAt - result.user.metadata.createdAt > 5000) {
-                const userInfo = { email: result.user.email };
-                await axiosPublic.post('authorization/jwt', userInfo, { withCredentials: true });
+                try {
+                    await createServerSession(result.user);
+                } catch (error) {
+                    if (isEmailNotVerified(error)) {
+                        await handleUnverifiedEmail(result.user);
+                        return;
+                    }
+                    throw error;
+                }
                 toast.success("Log in successful.")
                 navigate(redirectPath, { replace: true });
             }
@@ -85,7 +115,7 @@ const Signin = () => {
                 navigate('/sign-up/email-verification');
             }
         }
-        catch (error) {
+        catch {
             toast.error('Login failed.');
         }
     }

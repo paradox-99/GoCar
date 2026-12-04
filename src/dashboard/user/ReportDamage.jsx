@@ -1,49 +1,60 @@
-import React, { useState, useEffect } from 'react';
-import { Box, Typography, Card, CardContent, Grid, TextField, Button, MenuItem, FormControl, InputLabel, Select, IconButton, Divider } from '@mui/material';
-import { IoCameraOutline, IoDocumentTextOutline, IoAlertCircleOutline } from 'react-icons/io5';
-import useAuth from '../../hooks/useAuth';
+import { useEffect, useState } from 'react';
+import { Box, Typography, Card, CardContent, Grid, TextField, Button, MenuItem, FormControl, InputLabel, Select, Divider } from '@mui/material';
+import { IoDocumentTextOutline, IoAlertCircleOutline } from 'react-icons/io5';
 import useAxiosPublic from '../../hooks/useAxiosPublic';
+import useRole from '../../hooks/useRole';
+import useImageUploads from '../../hooks/useImageUploads';
+import DamagePhotoPicker from '../shared/DamagePhotoPicker';
+import { DAMAGE_TYPES, SEVERITIES, MAX_DAMAGE_PHOTOS } from '../shared/damageOptions';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 
 const ReportDamage = () => {
-    const { user } = useAuth();
+    const role = useRole();
     const axiosPublic = useAxiosPublic();
     const navigate = useNavigate();
-    
+
     const [bookings, setBookings] = useState([]);
+    const [bookingsLoading, setBookingsLoading] = useState(true);
     const [loading, setLoading] = useState(false);
-    
+
     const [formData, setFormData] = useState({
         booking_id: '',
         damage_type: 'Other',
-        severity: 'minor',
+        severity: 'Low',
         description: '',
-        photos: [],
-        estimated_cost: 0
+    });
+
+    const {
+        photos, addFiles, removePhoto,
+        uploadedUrls, anyUploading, anyFailed,
+    } = useImageUploads({
+        folder: `damage-reports/${formData.booking_id || 'unassigned'}`,
+        max: MAX_DAMAGE_PHOTOS,
     });
 
     useEffect(() => {
-        const fetchRecentBookings = async () => {
-            if (!user?.email) return;
+        const userId = role?.user_id;
+        if (!userId) return;
+
+        const fetchRunningBookings = async () => {
+            setBookingsLoading(true);
             try {
-                const userRes = await axiosPublic.get(`userRoute/getUserInfo/${user.email}`);
-                const userId = userRes.data[0]?.user_id || userRes.data[0]?._id;
-                
-                if (userId) {
-                    const res = await axiosPublic.get(`bookingRoutes/user/${userId}`);
-                    // Filter for active or recently completed bookings
-                    setBookings(res.data);
-                }
+                const res = await axiosPublic.get(`bookingRoutes/getUserBookings/${userId}`);
+                // Damage can only be reported for bookings that are currently running
+                setBookings((res.data || []).filter(b => b.status === 'Running'));
             } catch (error) {
                 console.error('Error fetching bookings:', error);
+                toast.error('Could not load your bookings.');
+            } finally {
+                setBookingsLoading(false);
             }
         };
-        fetchRecentBookings();
-    }, [user]);
+        fetchRunningBookings();
+    }, [role?.user_id, axiosPublic]);
 
     const handleChange = (e) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
+        setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
     };
 
     const handleSubmit = async (e) => {
@@ -52,26 +63,34 @@ const ReportDamage = () => {
             toast.error('Please select a booking');
             return;
         }
+        if (!formData.description.trim()) {
+            toast.error('Please describe the damage.');
+            return;
+        }
+        if (anyUploading) {
+            toast.error('Please wait — photos are still uploading.');
+            return;
+        }
+        if (anyFailed) {
+            toast.error('Remove failed photos before submitting.');
+            return;
+        }
 
         setLoading(true);
         try {
-            const userRes = await axiosPublic.get(`userRoute/getUserInfo/${user.email}`);
-            const userId = userRes.data[0]?.user_id || userRes.data[0]?._id;
-            
-            const selectedBooking = bookings.find(b => b.booking_id === formData.booking_id);
-            
-            const payload = {
-                ...formData,
-                reported_by: userId,
-                car_id: selectedBooking?.vehicle_id
-            };
-
-            await axiosPublic.post('returnDamageRoutes/damage', payload);
+            await axiosPublic.post('returnDamageRoutes/user-damage', {
+                booking_id: formData.booking_id,
+                user_id: role?.user_id,
+                damage_type: formData.damage_type,
+                severity: formData.severity,
+                description: formData.description.trim(),
+                ...(uploadedUrls.length > 0 && { photos: uploadedUrls }),
+            });
             toast.success('Damage report submitted successfully');
-            navigate('/dashboard/damage-history');
+            navigate('/dashboard/user/damage-history');
         } catch (error) {
             console.error('Error submitting report:', error);
-            toast.error('Failed to submit report. Please try again.');
+            toast.error(error?.response?.data?.message || 'Failed to submit report. Please try again.');
         } finally {
             setLoading(false);
         }
@@ -100,6 +119,7 @@ const ReportDamage = () => {
                                         value={formData.booking_id}
                                         onChange={handleChange}
                                         label="Select Booking"
+                                        disabled={photos.length > 0}
                                     >
                                         {bookings.map((booking) => (
                                             <MenuItem key={booking.booking_id} value={booking.booking_id}>
@@ -108,6 +128,16 @@ const ReportDamage = () => {
                                         ))}
                                     </Select>
                                 </FormControl>
+                                {!bookingsLoading && bookings.length === 0 && (
+                                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+                                        You have no running bookings. Damage can only be reported during an active trip.
+                                    </Typography>
+                                )}
+                                {photos.length > 0 && (
+                                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
+                                        Remove the photos to change the booking.
+                                    </Typography>
+                                )}
                             </Grid>
 
                             <Grid item xs={12} md={6}>
@@ -119,14 +149,9 @@ const ReportDamage = () => {
                                         onChange={handleChange}
                                         label="Damage Type"
                                     >
-                                        <MenuItem value="Scratch">Scratch</MenuItem>
-                                        <MenuItem value="Dent">Dent</MenuItem>
-                                        <MenuItem value="Mechanical">Mechanical</MenuItem>
-                                        <MenuItem value="Electrical">Electrical</MenuItem>
-                                        <MenuItem value="Interior">Interior</MenuItem>
-                                        <MenuItem value="Tyre">Tyre / Wheel</MenuItem>
-                                        <MenuItem value="Glass">Glass / Window</MenuItem>
-                                        <MenuItem value="Other">Other</MenuItem>
+                                        {DAMAGE_TYPES.map(t => (
+                                            <MenuItem key={t} value={t}>{t}</MenuItem>
+                                        ))}
                                     </Select>
                                 </FormControl>
                             </Grid>
@@ -140,9 +165,9 @@ const ReportDamage = () => {
                                         onChange={handleChange}
                                         label="Severity"
                                     >
-                                        <MenuItem value="minor">Minor (Scratches, small dents)</MenuItem>
-                                        <MenuItem value="moderate">Moderate (Large dents, paint work)</MenuItem>
-                                        <MenuItem value="major">Major (Structural or mechanical)</MenuItem>
+                                        {SEVERITIES.map(s => (
+                                            <MenuItem key={s.value} value={s.value}>{s.label}</MenuItem>
+                                        ))}
                                     </Select>
                                 </FormControl>
                             </Grid>
@@ -152,22 +177,32 @@ const ReportDamage = () => {
                                     fullWidth
                                     multiline
                                     rows={4}
+                                    required
                                     label="Description of Damage"
                                     name="description"
                                     value={formData.description}
                                     onChange={handleChange}
                                     placeholder="Explain how the damage occurred and specific details..."
                                     variant="outlined"
+                                    inputProps={{ maxLength: 500 }}
+                                    helperText={`${formData.description.length}/500`}
                                 />
                             </Grid>
 
                             <Grid item xs={12}>
-                                <Typography variant="subtitle2" gutterBottom>Photos (Optional)</Typography>
-                                <Box sx={{ border: '2px dashed #ccc', borderRadius: 2, p: 4, textAlign: 'center', cursor: 'pointer', '&:hover': { bgcolor: 'rgba(0,0,0,0.02)' } }}>
-                                    <IoCameraOutline size={48} color="#999" />
-                                    <Typography color="text.secondary" sx={{ mt: 1 }}>Click to upload or drag photos here</Typography>
-                                    <Typography variant="caption" color="text.disabled">PNG, JPG, up to 5MB per photo</Typography>
-                                </Box>
+                                {formData.booking_id ? (
+                                    <DamagePhotoPicker
+                                        photos={photos}
+                                        onAdd={addFiles}
+                                        onRemove={removePhoto}
+                                        max={MAX_DAMAGE_PHOTOS}
+                                        anyUploading={anyUploading}
+                                    />
+                                ) : (
+                                    <Typography variant="body2" color="text.secondary">
+                                        Select a booking to add photos.
+                                    </Typography>
+                                )}
                             </Grid>
 
                             <Grid item xs={12}>
@@ -176,11 +211,11 @@ const ReportDamage = () => {
                                     <Button variant="outlined" onClick={() => navigate('/dashboard')}>
                                         Cancel
                                     </Button>
-                                    <Button 
-                                        type="submit" 
-                                        variant="contained" 
-                                        color="primary" 
-                                        disabled={loading}
+                                    <Button
+                                        type="submit"
+                                        variant="contained"
+                                        color="primary"
+                                        disabled={loading || anyUploading}
                                         startIcon={<IoDocumentTextOutline />}
                                         sx={{ px: 4, py: 1.5, borderRadius: 2 }}
                                     >

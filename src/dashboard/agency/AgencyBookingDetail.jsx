@@ -249,7 +249,7 @@ const AgencyBookingDetail = () => {
                         )}
                         <Button
                             component={Link}
-                            to="/dashboard/report-damage"
+                            to="/dashboard/damage-report"
                             state={{ booking: bookingData }}
                             variant="outlined"
                             color="warning"

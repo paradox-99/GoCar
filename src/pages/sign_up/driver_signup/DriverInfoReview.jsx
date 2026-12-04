@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import moment from 'moment';
 import useAxiosPublic from '../../../hooks/useAxiosPublic';
 import toast from 'react-hot-toast';
+import useAuth from '../../../hooks/useAuth';
 
 const DriverInfoReview = () => {
 
@@ -14,6 +15,7 @@ const DriverInfoReview = () => {
      const navigate = useNavigate();
      const currentTime = moment();
      const axiosPublic = useAxiosPublic();
+     const { createServerSession } = useAuth();
 
      const submitData = async (e) => {
           e.preventDefault();
@@ -34,7 +36,9 @@ const DriverInfoReview = () => {
                birthdate: moment(birthdate).format('YYYY-MM-DD'),
           }
 
-          const { data } = await axiosPublic.post('userRoute/createDriver', driverData);
+          const { data } = await axiosPublic.post('driverRoutes/createDriver', driverData);
+          // The account now exists in the database: start the server session
+          await createServerSession().catch(() => {});
           toast.success(data.message);
 
           navigate('/');

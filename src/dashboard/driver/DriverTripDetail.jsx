@@ -76,7 +76,7 @@ const DriverTripDetail = () => {
                               </Link>
                          )}
                          <Link
-                              to="/dashboard/report-damage"
+                              to="/dashboard/damage-report"
                               state={{ booking: bookingData }}
                               className="bg-yellow-500 hover:bg-yellow-600 text-white font-semibold px-6 py-2 rounded-lg transition-colors flex items-center gap-1"
                          >

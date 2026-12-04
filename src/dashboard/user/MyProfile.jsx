@@ -58,7 +58,7 @@ const MyProfile = () => {
                     const formData = new FormData();
                     formData.append('image', file);
 
-                    const imgbbApiKey = import.meta.env.VITE_IMGBB_API_KEY;
+                    const imgbbApiKey = import.meta.env.VITE_imgbb_api_key;
                     if (!imgbbApiKey) {
                          toast.error('Image upload not configured. Please contact admin.');
                          return;

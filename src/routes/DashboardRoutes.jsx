@@ -36,6 +36,7 @@ import DriverPickup from "../dashboard/driver/DriverPickup";
 import DriverReturn from "../dashboard/driver/DriverReturn";
 import MyReviews from "../dashboard/user/MyReviews";
 import ReportDamage from "../dashboard/user/ReportDamage";
+import DamageReportForm from "../dashboard/shared/DamageReportForm";
 import DamageHistory from "../dashboard/user/DamageHistory";
 import AgencyDamageReports from "../dashboard/agency/AgencyDamageReports";
 import AgencyReviews from "../dashboard/agency/AgencyReviews";
@@ -99,6 +100,10 @@ export const DashboardRoutes = [
                {
                     path: '/dashboard/report-damage',
                     element: <RoleRoute allowedRoles={['user']}><ReportDamage /></RoleRoute>
+               },
+               {
+                    path: '/dashboard/damage-report',
+                    element: <RoleRoute allowedRoles={['driver', 'agency']}><DamageReportForm /></RoleRoute>
                },
                {
                     path: '/dashboard/user/my-reviews',

@@ -759,7 +759,7 @@ const DriverProfile = () => {
         if (!photoFile) return;
         setPhotoUploading(true);
         try {
-            const key = import.meta.env.VITE_IMGBB_API_KEY;
+            const key = import.meta.env.VITE_imgbb_api_key;
             if (!key) throw new Error('ImgBB key not configured');
             const fd = new FormData();
             fd.append('image', photoFile);

@@ -2,10 +2,16 @@ import { useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import useAxiosPublic from '../../hooks/useAxiosPublic';
 import useRole from '../../hooks/useRole';
+import useImageUploads from '../../hooks/useImageUploads';
+import DamagePhotoPicker from './DamagePhotoPicker';
+import { DAMAGE_TYPES, SEVERITIES, MAX_DAMAGE_PHOTOS } from './damageOptions';
 import toast from 'react-hot-toast';
-import { Box, TextField, Button, Typography, Paper, Grid, MenuItem, InputAdornment } from '@mui/material';
-import { ReportProblem, CameraAlt, AttachMoney, Description } from '@mui/icons-material';
+import { TextField, Button, Typography, Paper, Grid, MenuItem, InputAdornment, Box } from '@mui/material';
 
+/**
+ * Damage report form for drivers and agencies.
+ * Opened from a trip/booking detail page with `state={{ booking }}`.
+ */
 const DamageReportForm = () => {
     const location = useLocation();
     const navigate = useNavigate();
@@ -14,36 +20,60 @@ const DamageReportForm = () => {
     const bookingData = location.state?.booking;
 
     const [loading, setLoading] = useState(false);
-    const [damageType, setDamageType] = useState('Scratches');
-    const [severity, setSeverity] = useState('Minor');
+    const [damageType, setDamageType] = useState('Scratch');
+    const [severity, setSeverity] = useState('Low');
     const [description, setDescription] = useState('');
     const [estimatedCost, setEstimatedCost] = useState('0');
-    const [photoUrl, setPhotoUrl] = useState(''); // Simple text input for photo URL for now
+
+    const {
+        photos, addFiles, removePhoto,
+        uploadedUrls, anyUploading, anyFailed,
+    } = useImageUploads({
+        folder: `damage-reports/${bookingData?.booking_id || 'unknown'}`,
+        max: MAX_DAMAGE_PHOTOS,
+    });
 
     if (!bookingData) {
-        return <div className="p-6">No booking context. <Link to="/dashboard" className="underline">Go Back</Link></div>;
+        return (
+            <div className="p-6">
+                No booking selected. Open this page from a trip or booking detail page.{' '}
+                <Link to="/dashboard" className="underline">Go back</Link>
+            </div>
+        );
     }
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (!role?.user_id) {
+            toast.error('Your account is still loading. Please try again.');
+            return;
+        }
+        if (!description.trim()) {
+            toast.error('Please describe the damage.');
+            return;
+        }
+        if (anyUploading) {
+            toast.error('Please wait — photos are still uploading.');
+            return;
+        }
+        if (anyFailed) {
+            toast.error('Remove failed photos before submitting.');
+            return;
+        }
+
         setLoading(true);
-
-        const damageData = {
-            booking_id: bookingData.booking_id,
-            car_id: bookingData.vehicle_id || bookingData.car_id,
-            reported_by: role?.user_id,
-            damage_type: damageType,
-            severity: severity.toLowerCase(),
-            description: description,
-            photos: photoUrl,
-            estimated_cost: parseInt(estimatedCost)
-        };
-
         try {
-            const response = await axiosPublic.post('/returnDamageRoutes/damage', damageData);
+            const response = await axiosPublic.post('returnDamageRoutes/damage', {
+                booking_id: bookingData.booking_id,
+                damage_type: damageType,
+                severity,
+                description: description.trim(),
+                photos: uploadedUrls,
+                estimated_cost: Math.max(0, parseInt(estimatedCost, 10) || 0),
+            });
             if (response.status === 201) {
                 toast.success('Damage report submitted successfully.');
-                // Navigate back to wherever they came from
                 navigate(-1);
             }
         } catch (error) {
@@ -52,9 +82,6 @@ const DamageReportForm = () => {
             setLoading(false);
         }
     };
-
-    const damageTypes = ['Scratches', 'Dents', 'Broken Glass', 'Engine Issue', 'Interior Damage', 'Accident', 'Other'];
-    const severities = ['Minor', 'Moderate', 'Severe', 'Critical'];
 
     return (
         <div className="p-6 bg-gray-50 min-h-screen">
@@ -78,7 +105,7 @@ const DamageReportForm = () => {
                                     onChange={(e) => setDamageType(e.target.value)}
                                     required
                                 >
-                                    {damageTypes.map((option) => (
+                                    {DAMAGE_TYPES.map((option) => (
                                         <MenuItem key={option} value={option}>{option}</MenuItem>
                                     ))}
                                 </TextField>
@@ -92,8 +119,8 @@ const DamageReportForm = () => {
                                     onChange={(e) => setSeverity(e.target.value)}
                                     required
                                 >
-                                    {severities.map((option) => (
-                                        <MenuItem key={option} value={option}>{option}</MenuItem>
+                                    {SEVERITIES.map((option) => (
+                                        <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
                                     ))}
                                 </TextField>
                             </Grid>
@@ -107,6 +134,8 @@ const DamageReportForm = () => {
                                     placeholder="Describe exactly what happened and where the damage is..."
                                     value={description}
                                     onChange={(e) => setDescription(e.target.value)}
+                                    inputProps={{ maxLength: 500 }}
+                                    helperText={`${description.length}/500`}
                                     required
                                 />
                             </Grid>
@@ -118,22 +147,20 @@ const DamageReportForm = () => {
                                     type="number"
                                     value={estimatedCost}
                                     onChange={(e) => setEstimatedCost(e.target.value)}
+                                    inputProps={{ min: 0 }}
                                     InputProps={{
                                         startAdornment: <InputAdornment position="start">৳</InputAdornment>,
                                     }}
                                 />
                             </Grid>
 
-                            <Grid item xs={12} md={6}>
-                                <TextField
-                                    fullWidth
-                                    label="Photo URL"
-                                    placeholder="Paste image link here"
-                                    value={photoUrl}
-                                    onChange={(e) => setPhotoUrl(e.target.value)}
-                                    InputProps={{
-                                        startAdornment: <InputAdornment position="start"><CameraAlt fontSize="small" /></InputAdornment>,
-                                    }}
+                            <Grid item xs={12}>
+                                <DamagePhotoPicker
+                                    photos={photos}
+                                    onAdd={addFiles}
+                                    onRemove={removePhoto}
+                                    max={MAX_DAMAGE_PHOTOS}
+                                    anyUploading={anyUploading}
                                 />
                             </Grid>
 
@@ -142,7 +169,7 @@ const DamageReportForm = () => {
                                     type="submit"
                                     variant="contained"
                                     size="large"
-                                    disabled={loading}
+                                    disabled={loading || anyUploading}
                                     sx={{
                                         background: '#ef4444',
                                         '&:hover': { background: '#dc2626' },
@@ -152,9 +179,9 @@ const DamageReportForm = () => {
                                 >
                                     {loading ? 'Submitting...' : 'Submit Report'}
                                 </Button>
-                                <Button 
-                                    variant="outlined" 
-                                    size="large" 
+                                <Button
+                                    variant="outlined"
+                                    size="large"
                                     onClick={() => navigate(-1)}
                                     disabled={loading}
                                 >
