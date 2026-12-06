@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import useRole from '../hooks/useRole';
+import { useRoleQuery } from '../hooks/useRole';
 
 // Each role's dashboard home page
 const roleHome = {
@@ -12,16 +12,20 @@ const roleHome = {
 /**
  * Rendered at /dashboard itself: sends the signed-in user to their role's
  * dashboard. RoleRoute also redirects here when a page is for another role.
+ * An account without a GoCar profile is sent to finish signing up.
  */
 const DashboardHome = () => {
-     const roleData = useRole();
-     const currentRole = roleData?.userrole;
+     const { data: roleData, isSuccess } = useRoleQuery();
 
-     if (!currentRole) {
+     if (!isSuccess) {
           return <div className="flex items-center justify-center w-full h-[600px]"><span className="loading loading-ring w-[100px]"></span></div>;
      }
 
-     return <Navigate to={roleHome[currentRole] || '/'} replace />;
+     if (!roleData) {
+          return <Navigate to="/sign-up/complete" replace />;
+     }
+
+     return <Navigate to={roleHome[roleData.userrole] || '/'} replace />;
 };
 
 export default DashboardHome;

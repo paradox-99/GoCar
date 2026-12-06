@@ -13,7 +13,7 @@ import Tooltip from '@mui/material/Tooltip';
 import MenuItem from '@mui/material/MenuItem';
 import { useEffect, useState } from "react";
 import useAuth from '../hooks/useAuth';
-import useRole from '../hooks/useRole';
+import { useRoleQuery } from '../hooks/useRole';
 import NotificationMenu from './NotificationMenu';
 
 const pages = [
@@ -40,6 +40,10 @@ const agencyDropDown = [
     { title: 'Dashboard', url: '/dashboard/agency' },
 ]
 
+const incompleteDropDown = [
+    { title: 'Finish sign-up', url: '/sign-up/complete' },
+]
+
 const driverDropDown = [
     { title: 'Profile', url: '/dashboard/driver/profile' },
     { title: 'Dashboard', url: '/dashboard/driver' },
@@ -53,7 +57,7 @@ const Navbar = () => {
     const [shadow, setShadow] = useState(false);
     const [anchorElNav, setAnchorElNav] = React.useState(null);
     const [anchorElUser, setAnchorElUser] = React.useState(null);
-    const data = useRole();
+    const { data, isSuccess: roleLoaded } = useRoleQuery();
     let dashboard = [''];
 
     const handleOpenNavMenu = (event) => {
@@ -105,6 +109,10 @@ const Navbar = () => {
     }
     else if (data?.userrole === 'agency') {
         dashboard = agencyDropDown;
+    }
+    else if (user && roleLoaded && !data) {
+        // Signed in, but sign-up was never finished
+        dashboard = incompleteDropDown;
     }
 
     return (

@@ -37,6 +37,20 @@ const Signin = () => {
         resolver: zodResolver(schema)
     })
 
+    // Create the server session, then go on. An account whose sign-up was left
+    // unfinished has no GoCar profile yet ("User not found"), so send it to
+    // finish signing up instead of to a dashboard it can't use.
+    const finishSignIn = async (firebaseUser) => {
+        const res = await createServerSession(firebaseUser);
+        if (res?.data?.success === false) {
+            toast('Finish setting up your account to continue.');
+            navigate('/sign-up/complete', { replace: true });
+            return;
+        }
+        toast.success("Log in successful.");
+        navigate(redirectPath, { replace: true });
+    };
+
     const handleLogin = async (data) => {
         await new Promise(resolve => setTimeout(() => resolve(), 1000));
         setLoading(true);
@@ -46,13 +60,8 @@ const Signin = () => {
 
         try {
             const result = await handleEmailLogin(email, password);
-
-            if (result.user.email) {
-                await createServerSession(result.user);
-            }
             setUser(result.user);
-            toast.success("Log in successful.")
-            navigate(redirectPath, { replace: true });
+            await finishSignIn(result.user);
         }
         catch {
             toast.error('Login failed.');
@@ -66,9 +75,7 @@ const Signin = () => {
             setUser(result.user);
 
             if (result.user.metadata.lastLoginAt - result.user.metadata.createdAt > 5000) {
-                await createServerSession(result.user);
-                toast.success("Log in successful.")
-                navigate(redirectPath, { replace: true });
+                await finishSignIn(result.user);
             }
             else {
                 const user = result.user;
