@@ -6,10 +6,10 @@ import { Person, Security, Notifications, History, Group, Settings as SettingsIc
 } from '@mui/icons-material';
 import moment from 'moment';
 import useAxiosPublic from '../../hooks/useAxiosPublic';
+import { uploadImage, uploadErrorMessage } from '../../utils/uploadImage';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import useAuth from '../../hooks/useAuth';
-import axios from 'axios';
 
 // --- Helper Components ---
 const SectionHeader = ({ title, subtitle }) => (
@@ -313,14 +313,10 @@ const MyProfileSection = ({ data, mutation, photoFile }) => {
         if (photoFile) {
             const toastId = toast.loading('Uploading photo...');
             try {
-                const imgbbKey = import.meta.env.VITE_imgbb_api_key;
-                const imgFormData = new FormData();
-                imgFormData.append('image', photoFile);
-                const res = await axios.post(`https://api.imgbb.com/1/upload?key=${imgbbKey}`, imgFormData);
-                finalPhotoUrl = res.data.data.display_url;
+                finalPhotoUrl = await uploadImage(photoFile, 'admin-profile');
                 toast.success('Photo uploaded!', { id: toastId });
             } catch (err) {
-                toast.error('Photo upload failed', { id: toastId });
+                toast.error('Photo upload failed: ' + uploadErrorMessage(err), { id: toastId });
                 return;
             }
         }

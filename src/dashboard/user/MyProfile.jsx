@@ -2,6 +2,7 @@ import { Button, TextField, Card, CardContent,  Avatar, Grid, Alert, CircularPro
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react';
 import useAxiosPublic from '../../hooks/useAxiosPublic';
+import { uploadImage, uploadErrorMessage } from '../../utils/uploadImage';
 import useAuth from "../../hooks/useAuth";
 import Loader from "../../components/Loader";
 import toast from 'react-hot-toast';
@@ -55,30 +56,12 @@ const MyProfile = () => {
           const file = e.target.files[0];
           if (file) {
                try {
-                    const formData = new FormData();
-                    formData.append('image', file);
-
-                    const imgbbApiKey = import.meta.env.VITE_imgbb_api_key;
-                    if (!imgbbApiKey) {
-                         toast.error('Image upload not configured. Please contact admin.');
-                         return;
-                    }
-
-                    // Upload to imgbb
-                    const response = await fetch(`https://api.imgbb.com/1/upload?key=${imgbbApiKey}`, {
-                         method: 'POST',
-                         body: formData
-                    });
-                    const imageData = await response.json();
-                    if (imageData.success) {
-                         handleChange('photo', imageData.data.url);
-                         toast.success('Photo updated!');
-                    } else {
-                         toast.error(imageData.error?.message || 'Failed to upload photo');
-                    }
+                    const url = await uploadImage(file, 'profile');
+                    handleChange('photo', url);
+                    toast.success('Photo updated!');
                } catch (error) {
                     console.error('Error uploading photo:', error);
-                    toast.error('Failed to upload photo');
+                    toast.error(uploadErrorMessage(error));
                }
           }
      };

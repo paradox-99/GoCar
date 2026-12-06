@@ -1,28 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import useAxiosPublic from './useAxiosPublic';
+import { uploadImage, uploadErrorMessage } from '../utils/uploadImage';
 
 export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
 let nextId = 0;
-
-/**
- * Upload one image File through the backend (POST /uploadRoutes/upload).
- * The server forwards it to ImgBB, so the ImgBB key never reaches the browser.
- * Resolves to the public image URL.
- */
-export const uploadImageViaServer = async (axiosInstance, file, folder = 'uploads') => {
-    const { data } = await axiosInstance.post('uploadRoutes/upload', file, {
-        headers: {
-            'Content-Type': file.type,
-            'X-File-Name': file.name,
-            'X-Folder': folder,
-        },
-        // Send the raw File, not JSON
-        transformRequest: [(d) => d],
-    });
-    return data.fileUrl;
-};
 
 /**
  * Manages a list of selected photos that are uploaded immediately.
@@ -30,7 +12,6 @@ export const uploadImageViaServer = async (axiosInstance, file, folder = 'upload
  * Photo shape: { id, file, preview, fileUrl, uploading, error }
  */
 const useImageUploads = ({ folder = 'uploads', max = 5, maxSizeMB = 10 } = {}) => {
-    const axiosPublic = useAxiosPublic();
     const [photos, setPhotos] = useState([]);
 
     // Revoke any remaining preview URLs on unmount
@@ -75,16 +56,16 @@ const useImageUploads = ({ folder = 'uploads', max = 5, maxSizeMB = 10 } = {}) =
 
         toAdd.forEach(async (photo) => {
             try {
-                const fileUrl = await uploadImageViaServer(axiosPublic, photo.file, folder);
+                const fileUrl = await uploadImage(photo.file, folder);
                 updatePhoto(photo.id, { fileUrl, uploading: false });
             } catch (err) {
-                const msg = err?.response?.data?.message || 'Upload failed.';
+                const msg = uploadErrorMessage(err);
                 console.error('Upload error:', msg);
                 updatePhoto(photo.id, { uploading: false, error: true });
                 toast.error(`${photo.file.name}: ${msg}`);
             }
         });
-    }, [axiosPublic, folder, max, maxSizeMB]);
+    }, [folder, max, maxSizeMB]);
 
     const removePhoto = useCallback((id) => {
         setPhotos(prev => {

@@ -1,4 +1,5 @@
 import useAxiosPublic from '../../hooks/useAxiosPublic';
+import { uploadImage, uploadErrorMessage } from '../../utils/uploadImage';
 import useAuth from '../../hooks/useAuth';
 import { Autocomplete, Box, Button, Card, CardContent, Checkbox, Chip, CircularProgress, Divider, FormControlLabel, Grid, Paper, Stack, styled, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
@@ -195,23 +196,10 @@ const AddCars = () => {
           try {
                let imageUrl = null;
                if (imageFile) {
-                    const imgData = new FormData();
-                    imgData.append('image', imageFile);
                     try {
-                         const imgRes = await fetch(`https://api.imgbb.com/1/upload?key=${import.meta.env.VITE_imgbb_api_key}`, {
-                              method: 'POST',
-                              body: imgData,
-                         });
-                         const imgJson = await imgRes.json();
-                         if (imgJson.success) {
-                              imageUrl = imgJson.data.display_url;
-                         } else {
-                              toast.error('Failed to upload image to imgbb.');
-                              setSubmitting(false);
-                              return;
-                         }
+                         imageUrl = await uploadImage(imageFile, 'vehicle');
                     } catch (err) {
-                         toast.error('Error uploading image.');
+                         toast.error('Image upload failed: ' + uploadErrorMessage(err));
                          setSubmitting(false);
                          return;
                     }

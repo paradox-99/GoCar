@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { updatePassword, reauthenticateWithCredential, EmailAuthProvider,
     signOut } from 'firebase/auth';
 import auth from '../../firebase/firebase.config';
+import { uploadImage, uploadErrorMessage } from '../../utils/uploadImage';
 import toast from 'react-hot-toast';
 import useAuth from '../../hooks/useAuth';
 import useAxiosPublic from '../../hooks/useAxiosPublic';
@@ -753,20 +754,13 @@ const DriverProfile = () => {
         if (!photoFile) return;
         setPhotoUploading(true);
         try {
-            const key = import.meta.env.VITE_imgbb_api_key;
-            if (!key) throw new Error('ImgBB key not configured');
-            const fd = new FormData();
-            fd.append('image', photoFile);
-            const resp = await fetch(`https://api.imgbb.com/1/upload?key=${key}`, { method: 'POST', body: fd });
-            const json = await resp.json();
-            if (!json.success) throw new Error('Upload failed');
-            const url = json.data.url;
+            const url = await uploadImage(photoFile, 'driver-profile');
             await axiosPublic.patch(`/driverProfile/photo/${profile.driver_id}`, { photo: url }, { withCredentials: true });
             toast.success('Profile photo updated');
             setPhotoPreview(null);
             setPhotoFile(null);
             refresh();
-        } catch (err) { toast.error('Photo upload failed: ' + err.message); }
+        } catch (err) { toast.error('Photo upload failed: ' + uploadErrorMessage(err)); }
         finally { setPhotoUploading(false); }
     };
 

@@ -2,11 +2,11 @@ import { Button,  styled } from "@mui/material";
 import { useState } from "react";
 import { CloudUpload } from "@mui/icons-material";
 import profile from "../../../assets/default_profile_pic.png"
-import axios from "axios";
 import { useDispatch } from "react-redux";
 import { setProfilePicture } from "../../../redux/signupSlice";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import { uploadImage, uploadErrorMessage } from "../../../utils/uploadImage";
 import Loader from "../../../components/Loader";
 
 const PhotoUpload = () => {
@@ -18,22 +18,15 @@ const PhotoUpload = () => {
      const navigate = useNavigate();
 
      const imageUpload = async (image) => {
-          const formData = new FormData();
-          formData.append('image', image);
-          const result = await axios.post(
-               `https://api.imgbb.com/1/upload?key=${import.meta.env.VITE_imgbb_api_key}`,
-               formData
-          );
-          const url = result.data.data.url;
-          if (result.data.status !== 200) {
-               toast.error("Image upload failed. Please try again.");
+          try {
+               const url = await uploadImage(image, 'profile');
+               return { url };
+          } catch (err) {
+               toast.error(uploadErrorMessage(err));
                setImagePreview(null);
+               setLoading(false);
                return { url: null };
           }
-          else{
-               setLoading(false);
-          }
-          return { url };
      }
 
      if(loading) {
@@ -56,6 +49,10 @@ const PhotoUpload = () => {
 
      const submitData = async (e) => {
           e.preventDefault();
+          if (!image) {
+               toast.error("Please choose a photo first.");
+               return;
+          }
           setLoading(true);
           const { url } = await imageUpload(image);
           if(url !== null){

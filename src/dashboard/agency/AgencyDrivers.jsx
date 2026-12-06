@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import useAxiosPublic from '../../hooks/useAxiosPublic';
+import { uploadImage, uploadErrorMessage } from '../../utils/uploadImage';
 import useAuth from '../../hooks/useAuth';
 import Loader from '../../components/Loader';
 import { Users, UserCheck, UserPlus, Search,  Star, Mail, Phone, Briefcase, Calendar, CheckCircle2, X, ChevronRight, ChevronLeft, Upload,  ShieldAlert, MapPin, Clock, History, FileText,Copy,Check,Eye } from 'lucide-react';
@@ -185,24 +186,13 @@ const AddDriverModal = ({ isOpen, onClose, agencyId }) => {
         const file = e.target.files[0];
         if (!file) return;
 
-        const imgData = new FormData();
-        imgData.append('image', file);
-
         toast.loading('Uploading photo...', { id: 'img-upload' });
         try {
-            const res = await fetch(`https://api.imgbb.com/1/upload?key=${import.meta.env.VITE_imgbb_api_key}`, {
-                method: 'POST',
-                body: imgData
-            });
-            const data = await res.json();
-            if (data.success) {
-                setUploadedImageUrl(data.data.url);
-                toast.success('Photo uploaded!', { id: 'img-upload' });
-            } else {
-                throw new Error('Upload failed');
-            }
-        } catch {
-            toast.error('Failed to upload photo', { id: 'img-upload' });
+            const url = await uploadImage(file, 'agency-driver');
+            setUploadedImageUrl(url);
+            toast.success('Photo uploaded!', { id: 'img-upload' });
+        } catch (err) {
+            toast.error('Failed to upload photo: ' + uploadErrorMessage(err), { id: 'img-upload' });
         }
     };
 
