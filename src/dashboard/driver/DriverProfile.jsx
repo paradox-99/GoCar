@@ -6,7 +6,7 @@ import { MapPin, Star, Camera,
 import { format, differenceInDays, parseISO, isValid, differenceInYears } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
 import { updatePassword, reauthenticateWithCredential, EmailAuthProvider,
-    signOut, sendEmailVerification } from 'firebase/auth';
+    signOut } from 'firebase/auth';
 import auth from '../../firebase/firebase.config';
 import toast from 'react-hot-toast';
 import useAuth from '../../hooks/useAuth';
@@ -637,15 +637,9 @@ const SecurityTab = ({ driverId, onDeactivate }) => {
 
             <div className="border border-gray-100 rounded-xl p-4 max-w-md">
                 <h3 className="text-xs font-semibold text-gray-600 mb-2">Linked Account</h3>
-                <div className="flex items-center justify-between">
-                    <div>
-                        <p className="text-sm font-medium text-gray-800">Email &amp; Password</p>
-                        <p className="text-xs text-gray-500">{user?.email}</p>
-                    </div>
-                    {user?.emailVerified
-                        ? <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold">Email verified</span>
-                        : <button onClick={() => sendEmailVerification(user).then(() => toast.success('Verification email sent'))}
-                            className="text-xs text-blue-500 underline">Resend verification</button>}
+                <div>
+                    <p className="text-sm font-medium text-gray-800">Email &amp; Password</p>
+                    <p className="text-xs text-gray-500">{user?.email}</p>
                 </div>
             </div>
 
