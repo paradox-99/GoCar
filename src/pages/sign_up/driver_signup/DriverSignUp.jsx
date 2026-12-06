@@ -5,7 +5,6 @@ import { Link, useNavigate } from "react-router-dom";
 import google from "../../../assets/search.png"
 import { PropagateLoader } from "react-spinners";
 import useAuth from "../../../hooks/useAuth";
-import { sendEmailVerification } from "firebase/auth";
 import toast from "react-hot-toast";
 import { useDispatch } from "react-redux";
 import { setUserData } from "../../../redux/userSignUpSlice";
@@ -55,11 +54,10 @@ const DriverSignUp = () => {
                 handleCreateUser(email, password)
                     .then(async (res) => {
                         const user = res.user;
-                        await sendEmailVerification(user);
                         dispatch(setUserData(user));
                         dispatch(setEmail(email));
                         dispatch(nextStep());
-                        navigate('/sign-up/driver/email-verification');
+                        navigate('/sign-up/driver/personal-info');
                     })
                     .catch((error) => {
                         if (error.message === 'Firebase: Error (auth/email-already-in-use).')
@@ -87,12 +85,11 @@ const DriverSignUp = () => {
             }
             else {
                 const user = result.user;
-                await sendEmailVerification(user);
                 dispatch(setUserData(user));
                 dispatch(setEmail(user.email));
                 dispatch(nextStep());
-                toast.success("Account created successfully. Please verify your email.");
-                navigate('/sign-up/driver/email-verification');
+                toast.success("Account created successfully.");
+                navigate('/sign-up/driver/personal-info');
             }
 
         }

@@ -46,12 +46,7 @@ const AuthProvider = ({children}) => {
      */
     const createServerSession = async (firebaseUser = auth.currentUser) => {
         if (!firebaseUser) return null;
-        // The server requires a verified email. Right after verifying (and
-        // user.reload()), the cached ID token can still say "unverified", so
-        // force a fresh token in that case.
-        const { claims } = await firebaseUser.getIdTokenResult();
-        const forceRefresh = firebaseUser.emailVerified && claims.email_verified !== true;
-        const idToken = await firebaseUser.getIdToken(forceRefresh);
+        const idToken = await firebaseUser.getIdToken();
         return axiosPublic.post('authorization/jwt', { idToken }, { withCredentials: true });
     };
 

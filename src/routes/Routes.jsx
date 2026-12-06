@@ -25,12 +25,10 @@ import BookingSuccess from "../pages/booking/BookingSuccess";
 import PaymentSuccess from "../components/payment/PaymentSuccess";
 import PaymentFail from "../components/payment/PaymentFail";
 import ErrorPage from "../ErrorPage";
-import EmailVerificationPage from "../pages/sign_up/user_Sign_up/EmailVerificationPage";
 import PrivateRoute from "../private/PrivateRoute";
 import PersonalInfo from "../pages/sign_up/user_Sign_up/PersonalInfo";
 import PhotoUpload from "../pages/sign_up/user_Sign_up/PhotoUpload";
 import ReviewInfo from "../pages/sign_up/user_Sign_up/ReviewInfo";
-import DriverEmailVerificationPage from "../pages/sign_up/driver_signup/DriverEmailVerificationPage";
 import DriverPersonalInfo from "../pages/sign_up/driver_signup/DriverPersonalInfo";
 import DriverPhotoUpload from "../pages/sign_up/driver_signup/DriverPhotoUpload";
 import DrivingInfo from "../pages/sign_up/driver_signup/DrivingInfo";
@@ -62,10 +60,6 @@ const router = createBrowserRouter([
                 element: <Signup />
             },
             {
-                path: "/sign-up/email-verification",
-                element: <PrivateRoute><EmailVerificationPage /></PrivateRoute>
-            },
-            {
                 path: "/sign-up/user-info",
                 element: <PrivateRoute><Signup_part2 /></PrivateRoute>
             },
@@ -86,10 +80,6 @@ const router = createBrowserRouter([
             {
                 path: "/sign-up/agency",
                 element: <AgencySignUp />
-            },
-            {
-                path: "/sign-up/agency/email-verification",
-                element: <DriverEmailVerificationPage nextPath="/sign-up/agency/personal-info" />
             },
             {
                 // Owner details (same form as drivers)
@@ -113,10 +103,6 @@ const router = createBrowserRouter([
             {
                 path: "/sign-up/driver",
                 element: <DriverSignUp />
-            },
-            {
-                path: "/sign-up/driver/email-verification",
-                element: <DriverEmailVerificationPage />
             },
             {
                 path: "/sign-up/driver/personal-info",

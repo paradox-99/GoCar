@@ -6,7 +6,6 @@ import google from "../../assets/search.png"
 import useAuth from "../../hooks/useAuth";
 import toast from "react-hot-toast";
 import { PropagateLoader } from "react-spinners";
-import { sendEmailVerification } from "firebase/auth";
 import { useDispatch } from "react-redux";
 import { setUserData } from "../../redux/userSignUpSlice";
 import { nextStep, setEmail } from "../../redux/signupSlice";
@@ -26,7 +25,7 @@ const schema = z.object({
 
 const Signin = () => {
 
-    const { handleEmailLogin, handleGoogleLogin, setUser, createServerSession, logOut } = useAuth();
+    const { handleEmailLogin, handleGoogleLogin, setUser, createServerSession } = useAuth();
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
@@ -38,37 +37,15 @@ const Signin = () => {
         resolver: zodResolver(schema)
     })
 
-    const isEmailNotVerified = (error) => error?.response?.data?.code === 'EMAIL_NOT_VERIFIED';
-
-    // The server refuses sessions for unverified emails: resend the link and sign out
-    const handleUnverifiedEmail = async (firebaseUser) => {
-        let resent = false;
-        try {
-            await sendEmailVerification(firebaseUser);
-            resent = true;
-        } catch {
-            // e.g. auth/too-many-requests: a link was sent recently
-        }
-        await logOut().catch(() => {});
-        toast.error(
-            resent
-                ? 'Please verify your email before signing in. We sent a new verification link to your inbox.'
-                : 'Please verify your email before signing in. Check your inbox (and spam folder) for the verification link.',
-            { duration: 6000 }
-        );
-    };
-
     const handleLogin = async (data) => {
         await new Promise(resolve => setTimeout(() => resolve(), 1000));
         setLoading(true);
 
         const email = data.email;
         const password = data.password;
-        let firebaseUser = null;
 
         try {
             const result = await handleEmailLogin(email, password);
-            firebaseUser = result.user;
 
             if (result.user.email) {
                 await createServerSession(result.user);
@@ -77,12 +54,8 @@ const Signin = () => {
             toast.success("Log in successful.")
             navigate(redirectPath, { replace: true });
         }
-        catch (error) {
-            if (firebaseUser && isEmailNotVerified(error)) {
-                await handleUnverifiedEmail(firebaseUser);
-            } else {
-                toast.error('Login failed.');
-            }
+        catch {
+            toast.error('Login failed.');
             setLoading(false);
         }
     }
@@ -93,26 +66,17 @@ const Signin = () => {
             setUser(result.user);
 
             if (result.user.metadata.lastLoginAt - result.user.metadata.createdAt > 5000) {
-                try {
-                    await createServerSession(result.user);
-                } catch (error) {
-                    if (isEmailNotVerified(error)) {
-                        await handleUnverifiedEmail(result.user);
-                        return;
-                    }
-                    throw error;
-                }
+                await createServerSession(result.user);
                 toast.success("Log in successful.")
                 navigate(redirectPath, { replace: true });
             }
             else {
                 const user = result.user;
-                await sendEmailVerification(user);
                 dispatch(setUserData(user));
                 dispatch(setEmail(user.email));
                 dispatch(nextStep());
-                toast.success("Account created successfully. Please verify your email.");
-                navigate('/sign-up/email-verification');
+                toast.success("Account created successfully.");
+                navigate('/sign-up/user-info');
             }
         }
         catch {
