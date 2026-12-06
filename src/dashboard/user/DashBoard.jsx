@@ -448,7 +448,7 @@ const DashBoard = () => {
                     startIcon={<EditIcon />}
                     variant="outlined"
                     size="small"
-                    onClick={() => navigate('/dashboard/myprofile')}
+                    onClick={() => navigate('/dashboard/user/myprofile')}
                     sx={{
                       color: '#f58300',
                       borderColor: '#f58300',
@@ -481,7 +481,7 @@ const DashBoard = () => {
                     { label: 'Book a Car',  path: '/search',               variant: 'contained' },
                     { label: 'My Bookings', path: '/dashboard/mybookings', variant: 'outlined'  },
                     { label: 'Favourites',  path: '/dashboard/favourite',  variant: 'outlined'  },
-                    { label: 'My Profile',  path: '/dashboard/myprofile',  variant: 'outlined'  },
+                    { label: 'My Profile',  path: '/dashboard/user/myprofile',  variant: 'outlined'  },
                   ].map(({ label, path, variant }) => (
                     <Grid item xs={12} sm={6} md={3} key={label}>
                       <Button

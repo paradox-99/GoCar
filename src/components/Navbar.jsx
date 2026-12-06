@@ -26,12 +26,12 @@ const pages = [
 ];
 
 const userDropdown = [
-    { title: 'Profile', url: '/dashboard/myprofile' },
-    { title: 'Dashboard', url: '/dashboard' },
+    { title: 'Profile', url: '/dashboard/user/myprofile' },
+    { title: 'Dashboard', url: '/dashboard/user' },
 ];
 
 const adminDropDown = [
-    { title: 'Profile', url: '/dashboard/admin-profile' },
+    { title: 'Profile', url: '/dashboard/admin/settings' },
     { title: 'Dashboard', url: '/dashboard/admin' },
 ]
 

@@ -52,7 +52,7 @@ const DashBoardLayout = () => {
      const userRoutes = (
           <List component="nav" aria-label="main mailbox folders">
                <ListItem disablePadding>
-                    <ListNav onClick={() => handleNavigation('/dashboard/user')} className={isActive('/dashboard') ? 'active' : ''}>
+                    <ListNav onClick={() => handleNavigation('/dashboard/user')} className={isActive('/dashboard/user') ? 'active' : ''}>
                          <ListItemIcon style={{ fontSize: 20 }}>
                               <TbLayoutDashboardFilled color='white' />
                          </ListItemIcon>
@@ -60,7 +60,7 @@ const DashBoardLayout = () => {
                     </ListNav>
                </ListItem>
                <ListItem disablePadding>
-                    <ListNav onClick={() => handleNavigation('/dashboard/user/myprofile')} className={isActive('/dashboard/myprofile') ? 'active' : ''}>
+                    <ListNav onClick={() => handleNavigation('/dashboard/user/myprofile')} className={isActive('/dashboard/user/myprofile') ? 'active' : ''}>
                          <ListItemIcon style={{ fontSize: 20 }}>
                               <FaUser color='white' />
                          </ListItemIcon>
@@ -246,7 +246,7 @@ const DashBoardLayout = () => {
                     </ListNav>
                </ListItem>
                <ListItem disablePadding>
-                    <ListNav onClick={() => handleNavigation('/dashboard/agency/profile')} className={isActive('/dashboard/agency/owner-profile') ? 'active' : ''}>
+                    <ListNav onClick={() => handleNavigation('/dashboard/agency/profile')} className={isActive('/dashboard/agency/profile') ? 'active' : ''}>
                          <ListItemIcon style={{ fontSize: 20 }}>
                               <FaUser className='text-white w-5' />
                          </ListItemIcon>
