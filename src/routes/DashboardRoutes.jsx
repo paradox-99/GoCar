@@ -50,6 +50,7 @@ import LicenseApprovals from "../dashboard/admin/LicenseApprovals";
 import VerificationQueue from "../dashboard/admin/VerificationQueue";
 import ReportsAnalytics from "../dashboard/admin/ReportsAnalytics";
 import AdminSettings from "../dashboard/admin/AdminSettings";
+import DashboardHome from "../private/DashboardHome";
 
 
 export const DashboardRoutes = [
@@ -57,6 +58,10 @@ export const DashboardRoutes = [
           path: '/dashboard',
           element: <PrivateRoute><DashBoardLayout /></PrivateRoute>,
           children: [
+               {
+                    index: true,
+                    element: <DashboardHome />
+               },
                {
                     path: '/dashboard/user',
                     element: <RoleRoute allowedRoles={['user']}><DashBoard></DashBoard></RoleRoute>
